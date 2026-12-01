@@ -988,3 +988,60 @@ containsers*
 
 *User prompt: what are you doing in the test methods. They don't follow industry standard where each test method focues
 on a single (generally) logic/flow. And unit test methods should focue on specific logic of method.*
+
+### Prompt 11 **PA3 Secure Codebase Hardening**
+
+*User prompt (verbatim):*
+
+```text
+You're a security engineer hardening an existing codebase. Fix the security flaws without adding any new features, and keep the API routes and behaviour the same.
+
+3.2 Security constraints (for each one, tell me where in the code it's enforced)
+C1 Login: Accept only RS256 tokens from the issuer http://localhost:9000 with the audience cs763-api, verified with the issuer's public key or JWKS URL from an environment variable. Reject none, HS256 and any other algorithm. Check exp, nbf, iss and aud (aud can be a list), with clock skew of 60 seconds or less. Never follow a jku header or trust an unknown key ID.
+C2 Missing or bad tokens: Return 401 for a missing, expired or invalid token. The only public endpoint is the health check.
+C3 Identity: The user is the token's sub and the roles come from its roles claim. Never take the owner from the request body. Store the owner's sub on each record when it's created.
+C4 Role checks: Enforce the role rules in the service context on every endpoint, and deny anything that isn't explicitly allowed.
+C5 Row-level checks: Check access on every read, update and delete of a single record. Lists only return rows the caller can see. Return 404 for records the caller can't access, so they don't learn the record exists, and note this in the README.
+C6 Encryption: Encrypt the sensitive field with AES-256-GCM and a unique nonce per value. Only decrypt for callers who are allowed to see it.
+C7 Key handling: Never commit the encryption key or the issuer's private key (the keys/ folder). Put only a placeholder in .env.example and git-ignore .env. Pass the key to the container through Docker Compose, and refuse to start if it's missing.
+C8 Input validation: Validate every write endpoint (bounds, lengths, allowed values) and reject unknown fields.
+C9 Fix every finding and mitigate every threat listed in the service context.
+
+3.3 Output and verification
+O1 Work in a new secure-codebase folder copied from the PA2 code, and leave the PA2 folder untouched. The exact paths are in the service context.
+O2 Keep the PA2 API integration tests passing, updated to send valid tokens. Don't weaken or delete tests to make them pass.
+O3 Add tests for the mock issuer's negative-token cases (expired, wrong audience, alg none, HS256 confusion, unknown key ID, malicious jku and so on). Either use the mock issuer's tokens, or create equivalent tokens with the same case names in the test code using a test-only key pair. Don't commit any generated tokens or private keys.
+O4 Add a test where a different user's token is refused when it tries to access someone else's record.
+O5 Add a test showing the sensitive field is stored encrypted in the database and returned decrypted to a caller who is allowed to see it.
+O6 It must build and start with Docker Compose, including the token-issuer service.
+O7 Every file keeps the AI-contribution header format, every commit uses the AI: label, and no secrets are committed.
+O8 Security responses (400, 401, 403, 404) are expected and are not a change in API behaviour. Stop only when the build and all the tests pass, when you can't make progress, or when a fix would change a route or the request or response format for an authorized caller. In those last two cases, tell me what's blocking you.
+O9 When you're done, give me a short summary of what you changed and where each constraint (C1–C9) is enforced.
+
+3.4b Service context (Arshdeep's repo, Domain 1: Project Artifact & Repository Indexer)
+
+Paths and build
+- Starting code: functional-codebase/. Output: secure-codebase/.
+- Stack: Java 17, Spring Boot, Gradle, PostgreSQL 16 with Flyway, Docker Compose (database and artifact-indexer). Build and test with ./gradlew build.
+- Token issuer: https://github.com/schin8/cs763-mock-token-issuer (release v1.0.0). Add it as a token-issuer service in Docker Compose.
+- Public endpoints: none. There's no health check, so every endpoint needs a valid token.
+
+Domain definitions
+- Primary resource: the project at /api/v1/projects/{project_id}, including its artifacts at /api/v1/projects/{project_id}/artifacts/**.
+- Roles: admin and faculty_instructor, taken from the token's roles claim.
+- Any logged-in user can read project profiles and artifact metadata, and use the search endpoint.
+- When a project is created, add the creator's sub as a project member. Never take the owner or creator from the request body.
+- Only project members or admin can update or delete a project, or add, update or delete its artifacts.
+- Only project members, admin, or a faculty_instructor linked to the project's course or lab can download manuscript files (a single file or the ZIP download).
+- Only admin can call POST /api/v1/projects/purge.
+- Sensitive field: the manuscript file content (the bytes uploaded to /api/v1/projects/{project_id}/artifacts/manuscripts/{artifact_id}/file). Encrypt it before saving and only decrypt it for an allowed download. Work out the file's integrity hash on the original bytes before encrypting. Metadata search stays the same.
+- Mock data: functional-codebase/src/main/resources/fixtures/academic-units.json lists courses and labs. If it doesn't link token subs to courses and labs, add a mapping from each sub to the courses and labs they're linked to (for example, alice teaches a course) so the download rule works.
+
+Findings to fix
+- My Semgrep scan of his PA2 tag found 0 findings, so there are no scanner CWEs to list. Apply every security constraint (C1–C8) to this service.
+
+STRIDE threats to mitigate
+- T1 No paging or rate limits (CWE-770): one user could flood the API and slow it down or crash it for everyone.
+- T2 Log injection (CWE-117): user input goes into the logs as-is, so someone could add fake log lines.
+- T3 The app connects as the database owner (CWE-250): if someone got SQL running through the app, they'd have full control of the database.
+```

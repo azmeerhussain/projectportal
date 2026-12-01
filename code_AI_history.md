@@ -2,6 +2,108 @@
  AI Contribution Weight: [ 100% ] AI Generated / [0%] Human Refactored
 ---
 
+## AI AGENT BUILD: PA3 secure codebase hardening
+
+- Working-tree change (uncommitted) on branch `pa3-peer`; new folder `secure-codebase/` copied from
+  `functional-codebase/` (PA2), which was not modified.
+- Scope: PA3 constraints C1–C9 and STRIDE threats T1–T3 for Domain 1 (Project Artifact & Repository Indexer). No new
+  features; routes and request/response formats are unchanged for authorized callers.
+- Agent-authored hunks:
+  - C1/C2/C3: Spring Security resource server (`config/SecurityConfig.java`), RS256-only key selector requiring a
+    known `kid` and refusing `jku`/`jwk`/`x5u`/`x5c` (`security/StrictJwsKeySelector.java`), decoder and claim
+    validators for `exp`/`nbf`/`iss`/`aud`/`sub` with 30 s skew (`security/JwtDecoderFactory.java`), caller identity from
+    `sub` and the `roles` claim (`security/Caller.java`, `security/CallerArgumentResolver.java`, `config/WebConfig.java`).
+  - C3/C4/C5: `created_by` columns (`V3__add_record_owner.sql`, `Project.java`, `Artifact.java`), creator added as a
+    member, route allow-list with deny-all fallthrough, row rules in `featureservice/ProjectAccessPolicy.java` and the
+    feature services, 404 for denied records (`RecordNotFoundException`, `controller/ApiExceptionHandler.java`),
+    sub-to-course/lab mapping (`fixtures/academic-units.json`, `featureservice/InstructorDirectory.java`).
+  - C6/C7: AES-256-GCM manuscript encryption (`security/ManuscriptCipher.java`, `ArtifactService.java`), required key
+    with startup refusal, `.env.example`, `.gitignore` secret patterns, Compose `:?` required variables.
+  - C8: bean validation on all request records (`api/*.java`, `api/ValidationRules.java`), global unknown-field
+    rejection, validated JSON update path, upload filename/media-type/part checks.
+  - T1: per-sub rate limit (`security/RateLimitFilter.java`), JSON body cap (`security/RequestBodyLimitFilter.java`),
+    multipart limits, optional `page`/`size` paging (`PagingDefaults.java`, `ArtifactRepository.java`).
+  - T2: `security/LogSanitizer.java`, CR/LF-neutralising log patterns, exception messages no longer echo input.
+  - T3: one-shot Flyway `db-migrate` container as schema owner, DML-only app role (`db/init/01-create-app-role.sh`,
+    `db/flyway-callbacks/afterMigrate.sql`), API runs with `FLYWAY_ENABLED=false` and app-role credentials only.
+  - O6: `token-issuer` service built from `https://github.com/schin8/cs763-mock-token-issuer.git#v1.0.0`.
+  - Tests: PA2 functional tests now send tokens (`.with( TestTokens.as( ... ) )` added, assertions unchanged; purge uses
+    an admin token); PA2 unit tests updated for new constructor/method parameters and now assert stored bytes are
+    ciphertext that decrypts to the original. New tests: `TokenValidationFunctionalTest`, `AuthorizationFunctionalTest`,
+    `ManuscriptEncryptionFunctionalTest`, `InputValidationFunctionalTest`, `RateLimitFunctionalTest`,
+    `LogInjectionFunctionalTest`, `StartupRefusalFunctionalTest`, `ManuscriptCipherTest`, `LogSanitizerTest`,
+    `JwtDecoderFactoryTest`, `ProjectAccessPolicyTest`. Test keys and tokens are generated in memory per run.
+  - Dependencies: `spring-boot-starter-security`, `-oauth2-resource-server`, `-validation`, `spring-security-test`;
+    `gradle.lockfile` regenerated with `dependencies --write-locks`.
+- `README.md` was substantially rewritten by the agent; the three retained human lines (project description and
+  lockfile guidance) keep human attribution. `.gitignore` baseline lines have no recorded provenance and are counted
+  as human.
+- Per-file snapshots (secure-codebase):
+  - File: `secure-codebase/.env.example` — Agent lines: 16; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/.gitignore` — Agent lines: 9; Human lines: 39; Agent: 19%; Human: 81%
+  - File: `secure-codebase/README.md` — Agent lines: 90; Human lines: 3; Agent: 97%; Human: 3%
+  - File: `secure-codebase/build.gradle` — Agent lines: 79; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/db/flyway-callbacks/afterMigrate.sql` — Agent lines: 5; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/db/init/01-create-app-role.sh` — Agent lines: 21; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/docker-compose.yml` — Agent lines: 86; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/ArtifactFunctionalTest.java` — Agent lines: 323; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/AuthorizationFunctionalTest.java` — Agent lines: 262; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/FunctionalTestSupport.java` — Agent lines: 48; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/InputValidationFunctionalTest.java` — Agent lines: 241; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/LogInjectionFunctionalTest.java` — Agent lines: 26; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/ManuscriptEncryptionFunctionalTest.java` — Agent lines: 127; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/ManuscriptFileFunctionalTest.java` — Agent lines: 251; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/ProjectFunctionalTest.java` — Agent lines: 231; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/RateLimitFunctionalTest.java` — Agent lines: 37; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/StartupRefusalFunctionalTest.java` — Agent lines: 45; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/TestSecurityInitializer.java` — Agent lines: 34; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/TestTokens.java` — Agent lines: 208; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/java/com/bu/service/TokenValidationFunctionalTest.java` — Agent lines: 135; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/resources/META-INF/spring.factories` — Agent lines: 2; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/functionaltest/resources/application-test.properties` — Agent lines: 6; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/config/SecurityConfig.java` — Agent lines: 117; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/config/WebConfig.java` — Agent lines: 17; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/repository/ArtifactRepository.java` — Agent lines: 31; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/security/Caller.java` — Agent lines: 24; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/security/CallerArgumentResolver.java` — Agent lines: 48; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/security/JwtDecoderFactory.java` — Agent lines: 162; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/security/LogSanitizer.java` — Agent lines: 23; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/security/ManuscriptCipher.java` — Agent lines: 100; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/security/RateLimitFilter.java` — Agent lines: 86; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/security/RequestBodyLimitFilter.java` — Agent lines: 116; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/security/StrictJwsKeySelector.java` — Agent lines: 48; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/api/ArtifactApi.java` — Agent lines: 111; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/api/ProjectApi.java` — Agent lines: 61; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/api/ValidationRules.java` — Agent lines: 30; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/config/AcademicUnitFixtureLoader.java` — Agent lines: 64; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/controller/ApiExceptionHandler.java` — Agent lines: 78; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/controller/ArtifactController.java` — Agent lines: 243; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/controller/PagingDefaults.java` — Agent lines: 11; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/controller/ProjectController.java` — Agent lines: 94; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/entity/Artifact.java` — Agent lines: 97; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/entity/ArtifactType.java` — Agent lines: 46; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/entity/Project.java` — Agent lines: 70; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/featureservice/ArtifactService.java` — Agent lines: 399; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/featureservice/InstructorDirectory.java` — Agent lines: 55; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/featureservice/ProjectAccessPolicy.java` — Agent lines: 88; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/featureservice/ProjectService.java` — Agent lines: 224; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/java/com/bu/service/repositoryindexer/featureservice/RecordNotFoundException.java` — Agent lines: 11; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/resources/application.properties` — Agent lines: 40; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/resources/db/migration/V3__add_record_owner.sql` — Agent lines: 6; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/main/resources/fixtures/academic-units.json` — Agent lines: 63; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/test/java/com/bu/security/JwtDecoderFactoryTest.java` — Agent lines: 39; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/test/java/com/bu/security/LogSanitizerTest.java` — Agent lines: 18; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/test/java/com/bu/security/ManuscriptCipherTest.java` — Agent lines: 56; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/test/java/com/bu/service/repositoryindexer/featureservice/ArtifactServiceTest.java` — Agent lines: 155; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/test/java/com/bu/service/repositoryindexer/featureservice/ProjectAccessPolicyTest.java` — Agent lines: 72; Human lines: 0; Agent: 100%; Human: 0%
+  - File: `secure-codebase/src/test/java/com/bu/service/repositoryindexer/featureservice/ProjectServiceTest.java` — Agent lines: 143; Human lines: 0; Agent: 100%; Human: 0%
+- Verification: `./gradlew build --no-daemon` in `azul/zulu-openjdk:17` passed (25 unit tests, 135 functional tests,
+  0 failures, 0 skipped). `docker compose up --build` started database, db-migrate (V1–V3 + afterMigrate grants),
+  token-issuer and artifact-indexer. Against the live issuer, all 17 `/negative` tokens were accepted/rejected as
+  labelled; a different user's token got 404 on update/delete/download/ZIP and 403 on purge; stored manuscript bytes
+  in PostgreSQL were ciphertext; the app role could not create, alter, drop or truncate tables or read
+  `flyway_schema_history`.
+
 ## AI AGENT BUILD: SonarQube Cloud Scan
 
 - Working-tree change (uncommitted).

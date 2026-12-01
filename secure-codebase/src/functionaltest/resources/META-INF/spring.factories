@@ -1,0 +1,5 @@
+# PA3 secure codebase: Java 17, Spring Boot 3.3.5, Gradle 9.6.0.
+# Agent Contribution Weight: [100%] Agent Generated / [0%] Human Refactored.
+# Human verification: Pending
+# Supplies in-memory, test-only token-verification and encryption keys to every functional-test context.
+org.springframework.context.ApplicationContextInitializer=com.bu.service.TestSecurityInitializer
